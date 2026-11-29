@@ -74,9 +74,14 @@ app.post("/api/chat", async (req, res) => {
       });
     }
 
-    console.log("Sending request to Gemini...");
     
-    const response = await ai.models.generateContent({
+let response;
+
+for (let attempt = 1; attempt <= 3; attempt++) {
+  try {
+    console.log(`Sending request to Gemini... Attempt ${attempt}/3`);
+
+    response = await ai.models.generateContent({
       model: "gemini-3.8-flash",
       contents: history,
       config: {
@@ -85,7 +90,26 @@ app.post("/api/chat", async (req, res) => {
     });
 
     console.log("Gemini response received!");
+    break;
 
+  } catch (error) {
+    const status = Number(error.status || error.code);
+
+    const temporaryError =
+      [408, 429, 500, 502, 503, 504].includes(status) ||
+      /UNAVAILABLE|RESOURCE_EXHAUSTED/.test(error.message || "");
+
+    if (!temporaryError || attempt === 3) {
+      throw error;
+    }
+
+    const delay = 1000 * Math.pow(2, attempt - 1);
+
+    console.log(`Gemini temporarily unavailable. Retrying in ${delay / 1000} seconds...`);
+
+    await new Promise(resolve => setTimeout(resolve, delay));
+  }
+}
     
     res.json({
       reply: response.text || "I couldn't generate a response. Please try again."
