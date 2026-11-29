@@ -37,6 +37,7 @@ app.get("/", (req, res) => {
   res.send("Chibi backend is running!");
 });
 
+
 app.post("/api/chat", async (req, res) => {
   try {
     if (!process.env.GEMINI_API_KEY) {
@@ -85,13 +86,14 @@ app.post("/api/chat", async (req, res) => {
       reply: response.text || "I couldn't generate a response. Please try again."
     });
 
-catch (error) {
-  console.error("Chibi AI error:", error.message);
-  res.status(500).json({
-    error: "Chibi couldn't respond right now. Please try again."
-  });
-}
-}
+  } catch (error) {
+    console.error("Chibi AI error:", error.message);
+    res.status(500).json({
+      error: "Chibi couldn't respond right now. Please try again."
+    });
+  }
+});
+
 app.listen(PORT, () => {
   console.log(`Chibi server running on port ${PORT}`);
 });
