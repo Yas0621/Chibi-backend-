@@ -1,31 +1,92 @@
 
-const express = require("express");
-const cors = require("cors");
+import express from "express";
+import cors from "cors";
+import { GoogleGenAI } from "@google/genai";
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// Allow Chibi's frontend to connect
 app.use(cors());
-app.use(express.json({ limit: "1mb" }));
+app.use(express.json({ limit: "100kb" }));
 
-// Health check
+const ai = new GoogleGenAI({
+  apiKey: process.env.GEMINI_API_KEY
+});
+
+const SYSTEM_PROMPT = `
+You are Chibi, a friendly Library AI Assistant.
+
+Your responsibilities:
+- Recommend multiple books based on the user's interests.
+- Include title, author, difficulty, description, and why each book is recommended.
+- Explain programming, research, science, and other learning topics.
+- Answer naturally and conversationally.
+- Understand follow-up questions using conversation history.
+- Ask helpful follow-up questions when necessary.
+- Be honest when you do not know something.
+- Do not invent book details or pretend to access unavailable files.
+- Use simple, student-friendly language.
+`;
+
 app.get("/", (req, res) => {
   res.send("Chibi backend is running!");
 });
 
-// Chat endpoint (temporary test version)
-app.post("/api/chat", (req, res) => {
-  const messages = req.body.messages || [];
-  const lastMessage = messages[messages.length - 1];
+app.post("/api/chat", async (req, res) => {
+  try {
+    if (!process.env.GEMINI_API_KEY) {
+      return res.status(500).json({
+        error: "Gemini API key is not configured."
+      });
+    }
 
-  if (!lastMessage || !lastMessage.content) {
-    return res.status(400).json({ error: "No message provided." });
+    const messages = req.body.messages;
+
+    if (!Array.isArray(messages) || messages.length === 0) {
+      return res.status(400).json({
+        error: "Please provide conversation messages."
+      });
+    }
+
+    const history = messages
+      .slice(-20)
+      .filter(m =>
+        ["user", "assistant"].includes(m.role) &&
+        typeof m.content === "string"
+      )
+      .map(m => ({
+        role: m.role === "assistant" ? "model" : "user",
+        parts: [{ text: m.content.slice(0, 4000) }]
+      }));
+
+    if (
+      history.length === 0 ||
+      history[history.length - 1].role !== "user"
+    ) {
+      return res.status(400).json({
+        error: "The last message must be from the user."
+      });
+    }
+
+    const response = await ai.models.generateContent({
+      model: "gemini-3.8-flash",
+      contents: history,
+      config: {
+        systemInstruction: SYSTEM_PROMPT
+      }
+    });
+
+    res.json({
+      reply: response.text || "I couldn't generate a response. Please try again."
+    });
+
+  } catch (error) {
+    console.error("Chibi AI error:", error.message);
+
+    res.status(500).json({
+      error: "Chibi couldn't respond right now. Please try again."
+    });
   }
-
-  res.json({
-    reply: `Hello! I'm Chibi! I received your message: "${lastMessage.content}"`
-  });
 });
 
 app.listen(PORT, () => {
