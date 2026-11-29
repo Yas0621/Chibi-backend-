@@ -74,6 +74,8 @@ app.post("/api/chat", async (req, res) => {
       });
     }
 
+    console.log("Sending request to Gemini...");
+    
     const response = await ai.models.generateContent({
       model: "gemini-3.8-flash",
       contents: history,
@@ -82,6 +84,9 @@ app.post("/api/chat", async (req, res) => {
       }
     });
 
+    console.log("Gemini response received!");
+
+    
     res.json({
       reply: response.text || "I couldn't generate a response. Please try again."
     });
