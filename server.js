@@ -91,7 +91,7 @@ catch (error) {
     error: "Chibi couldn't respond right now. Please try again."
   });
 }
-
+}
 app.listen(PORT, () => {
   console.log(`Chibi server running on port ${PORT}`);
 });
