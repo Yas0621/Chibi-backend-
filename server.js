@@ -82,7 +82,7 @@ for (let attempt = 1; attempt <= 3; attempt++) {
     console.log(`Sending request to Gemini... Attempt ${attempt}/3`);
 
     response = await ai.models.generateContent({
-      model: "gemini-3.8-flash",
+      model: "gemini-3.5-flash-lite",
       contents: history,
       config: {
         systemInstruction: SYSTEM_PROMPT
