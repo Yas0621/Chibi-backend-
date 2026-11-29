@@ -87,7 +87,7 @@ app.post("/api/chat", async (req, res) => {
     });
 
   } catch (error) {
-    console.error("Chibi AI error:", error.message);
+    console.error("Chibi AI error:", error);
     res.status(500).json({
       error: "Chibi couldn't respond right now. Please try again."
     });
